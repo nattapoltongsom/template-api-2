@@ -1,0 +1,164 @@
+name: PR Quality & Change Impact Check
+
+on:
+  push:
+    branches: [main, master, develop]
+  pull_request:
+    branches: [main, master, develop]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  pr-change-impact:
+    name: Analyze PR Changes & Blast Radius
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository with full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Trace changed layers and impacted callers
+        id: impact
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          node -e '
+            const { execSync } = require("child_process");
+            const fs = require("fs");
+            const path = require("path");
+
+            const base = process.env.BASE_REF;
+            const rawDiff = execSync(`git diff --name-status origin/${base}...HEAD`, { encoding: "utf8" }).trim();
+            const lines = rawDiff ? rawDiff.split("\n").map((l) => l.split(/\s+/)) : [];
+
+            const buckets = {
+              migrations: [],
+              shared: [],
+              infrastructure: [],
+              domain: [],
+              api: [],
+              tests: [],
+              other: [],
+            };
+
+            for (const [status, filePath] of lines) {
+              const entry = `\`${status}\` \`${filePath}\``;
+              if (filePath.startsWith("migrations/")) buckets.migrations.push(entry);
+              else if (filePath.startsWith("src/helpers/") || filePath.startsWith("src/config/") || filePath === "package.json") buckets.shared.push(entry);
+              else if (filePath.startsWith("src/infrastructure/")) buckets.infrastructure.push(entry);
+              else if (filePath.startsWith("src/domain/")) buckets.domain.push(entry);
+              else if (filePath.startsWith("src/api/") || filePath.startsWith("src/cmd/") || filePath === "src/index.ts") buckets.api.push(entry);
+              else if (filePath.startsWith("__test__/")) buckets.tests.push(entry);
+              else buckets.other.push(entry);
+            }
+
+            // Find all src/**/*.ts files to trace reverse imports of modified src/ files
+            const walk = (dir) =>
+              fs.existsSync(dir)
+                ? fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) =>
+                    d.isDirectory() ? walk(path.join(dir, d.name)) : d.name.endsWith(".ts") ? [path.join(dir, d.name)] : [],
+                  )
+                : [];
+            const allSrcFiles = walk("src");
+            const changedSrcStems = lines
+              .map(([, f]) => f)
+              .filter((f) => f && f.startsWith("src/") && f.endsWith(".ts"))
+              .map((f) => f.replace(/\.ts$/, ""));
+            const changedSet = new Set(lines.map(([, f]) => f));
+
+            const impactedCallers = new Set();
+            for (const srcFile of allSrcFiles) {
+              if (changedSet.has(srcFile)) continue;
+              const content = fs.readFileSync(srcFile, "utf8");
+              for (const stem of changedSrcStems) {
+                const baseName = path.basename(stem);
+                if (content.includes(baseName)) {
+                  const importRegex = /from\s+["\x27](\.[^"\x27]+)["\x27]/g;
+                  let match;
+                  while ((match = importRegex.exec(content)) !== null) {
+                    const resolved = path.normalize(path.join(path.dirname(srcFile), match[1]));
+                    if (resolved === stem) impactedCallers.add(`\`${srcFile}\``);
+                  }
+                }
+              }
+            }
+
+            const section = (title, items) => (items.length ? `- **${title} (${items.length}):** ${items.join(", ")}\n` : "");
+            let md = "<!-- pr-change-impact-report -->\n";
+            md += "## 🔍 PR Change & Impact Summary\n\n";
+            md += section("🗄️ DB Migrations", buckets.migrations);
+            md += section("⚠️ Shared Config / Helpers / Dependencies", buckets.shared);
+            md += section("🏛️ Domain (Entity / Model / Service)", buckets.domain);
+            md += section("🔌 Infrastructure (Repository / Adapter / DB)", buckets.infrastructure);
+            md += section("🌐 API (Controller / Validator / DI / Routes)", buckets.api);
+            md += section("🧪 Unit Tests", buckets.tests);
+            md += section("📄 Docs / Tooling", buckets.other);
+
+            md += "\n### 🎯 Unmodified Files Importing Changed Code (Blast Radius)\n";
+            md += impactedCallers.size
+              ? [...impactedCallers].map((f) => `- ${f}`).join("\n") + "\n"
+              : "- None (changes do not affect untouched `src/` modules).\n";
+
+            if (buckets.migrations.length > 0 || buckets.shared.length > 0) {
+              md += "\n> ⚠️ **High-Impact Alert:** This PR touches shared config/helpers or database migrations. Verify backward compatibility across all existing endpoints.\n";
+            }
+            if ((buckets.domain.length > 0 || buckets.infrastructure.length > 0) && buckets.tests.length === 0) {
+              md += "\n> 🧪 **Test Warning:** `domain/` or `infrastructure/` changed without any `__test__/` updates.\n";
+            }
+
+            fs.writeFileSync("impact-report.md", md);
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md);
+          '
+
+      - name: Post or update PR impact comment
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const body = fs.readFileSync('impact-report.md', 'utf8');
+            const marker = '<!-- pr-change-impact-report -->';
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+
+            const { data: comments } = await github.rest.issues.listComments({ owner, repo, issue_number });
+            const existing = comments.find((c) => c.body && c.body.includes(marker));
+
+            if (existing) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }
+
+  quality-gate:
+    name: Lint, Build, Test & Security Audit
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 26
+        uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Security audit (0 moderate/high/critical vulnerabilities)
+        run: npm audit --audit-level=moderate
+
+      - name: Biome lint & format check (read-only)
+        run: npm run check:ci
+
+      - name: TypeScript build check
+        run: npm run build
+
+      - name: Unit tests & coverage
+        run: npm test

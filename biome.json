@@ -1,0 +1,112 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "formatter": {
+    "enabled": true,
+    "formatWithErrors": false,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineEnding": "lf",
+    "lineWidth": 120,
+    "attributePosition": "auto"
+  },
+  "assist": {
+    "actions": {
+      "source": {
+        "organizeImports": "on"
+      }
+    }
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "none",
+      "complexity": {
+        "noBannedTypes": "error",
+        "noEmptyTypeParameters": "error",
+        "noExtraBooleanCast": "warn",
+        "noFlatMapIdentity": "info",
+        "noStaticOnlyClass": "warn",
+        "noUselessContinue": "error",
+        "noUselessConstructor": "warn",
+        "noUselessEmptyExport": "warn",
+        "noUselessRename": "error",
+        "noUselessSwitchCase": "error",
+        "noUselessTernary": "error",
+        "noUselessThisAlias": "warn",
+        "noUselessTypeConstraint": "error",
+        "useFlatMap": "warn",
+        "useOptionalChain": "error",
+        "useSimpleNumberKeys": "error",
+        "useSimplifiedLogicExpression": "error"
+      },
+      "correctness": {
+        "noConstAssign": "info",
+        "noConstantCondition": "error",
+        "noConstantMathMinMaxClamp": "warn",
+        "noConstructorReturn": "error",
+        "noInvalidConstructorSuper": "error",
+        "noInvalidUseBeforeDeclaration": "error",
+        "noPrecisionLoss": "warn",
+        "noStringCaseMismatch": "error",
+        "noUnreachable": "error",
+        "noUnsafeFinally": "info",
+        "noUnsafeOptionalChaining": "info",
+        "noUnusedImports": "error",
+        "noUnusedLabels": "error",
+        "noUnusedPrivateClassMembers": "off",
+        "noUnusedVariables": "off",
+        "noVoidTypeReturn": "error",
+        "useValidForDirection": "error"
+      },
+      "performance": {
+        "noBarrelFile": "off",
+        "noReExportAll": "off"
+      },
+      "style": {
+        "noInferrableTypes": "error",
+        "noNegationElse": "warn",
+        "noNonNullAssertion": "off",
+        "noParameterAssign": "error",
+        "noParameterProperties": "off",
+        "noUnusedTemplateLiteral": "warn",
+        "noUselessElse": "error",
+        "useBlockStatements": "warn",
+        "useCollapsedElseIf": "error",
+        "useConsistentArrayType": "error",
+        "useConst": "warn",
+        "useEnumInitializers": "error",
+        "useForOf": "warn",
+        "useImportType": "off",
+        "useLiteralEnumMembers": "error",
+        "useNumberNamespace": "error",
+        "useSingleVarDeclarator": "warn",
+        "useTemplate": "warn"
+      },
+      "suspicious": {
+        "noEmptyBlockStatements": "error",
+        "noEmptyInterface": "error",
+        "noExplicitAny": "off",
+        "useNamespaceKeyword": "error"
+      }
+    }
+  },
+  "files": {
+    "includes": ["src/**", "__test__/**"]
+  },
+  "javascript": {
+    "parser": {
+      "unsafeParameterDecoratorsEnabled": true
+    },
+    "formatter": {
+      "jsxQuoteStyle": "double",
+      "quoteProperties": "asNeeded",
+      "trailingCommas": "all",
+      "semicolons": "always",
+      "arrowParentheses": "always",
+      "bracketSpacing": true,
+      "bracketSameLine": false,
+      "quoteStyle": "single",
+      "attributePosition": "auto"
+    }
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "name": "template-api",
+  "version": "1.0.0",
+  "description": "Express TypeScript Clean Architecture API Starter Template",
+  "engines": {
+    "node": ">=26.0.0",
+    "npm": ">=11.0.0"
+  },
+  "scripts": {
+    "dev": "nodemon",
+    "prebuild": "rm -rf dist/",
+    "build": "tsc",
+    "prestart": "npm run build",
+    "run": "npm run dev",
+    "start": "node dist/cmd/start",
+    "check": "npx @biomejs/biome check --write",
+    "check:ci": "npx @biomejs/biome check",
+    "format": "npx @biomejs/biome format --write",
+    "test": "jest --coverage",
+    "test:unit": "jest __test__/unit --coverage",
+    "db-migrate:init-sql": "TZ='UTC' db-migrate create initialize --sql-file --config src/config/database.ts",
+    "db-migrate:create-sql": "TZ='UTC' db-migrate create $npm_config_message --sql-file --config src/config/database.ts",
+    "db-migrate:create": "TZ='UTC' db-migrate create $npm_config_message --config src/config/database.ts",
+    "db-migrate:up": "TZ='UTC' db-migrate up --config src/config/database.ts",
+    "db-migrate:down": "TZ='UTC' db-migrate down --config src/config/database.ts",
+    "db-migrate:reset": "TZ='UTC' db-migrate reset --config src/config/database.ts"
+  },
+  "dependencies": {
+    "axios": "^1.22.0",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.3.0",
+    "express-correlation-id": "^3.0.1",
+    "http-status-codes": "^2.3.0",
+    "lodash": "^4.18.1",
+    "luxon": "^3.7.2",
+    "pg": "^8.23.1",
+    "source-map-support": "^0.5.21"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/express-correlation-id": "^3.0.0",
+    "@types/jest": "^30.0.0",
+    "@types/lodash": "^4.17.28",
+    "@types/luxon": "^3.7.6",
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "@types/source-map-support": "^0.5.10",
+    "db-migrate": "^1.9.0",
+    "db-migrate-pg": "^1.7.1",
+    "jest": "^30.5.2",
+    "nodemon": "^3.1.14",
+    "ts-jest": "^29.4.15",
+    "ts-node": "^10.9.2",
+    "typescript": "^6.0.3"
+  },
+  "overrides": {
+    "glob": "^14.0.6",
+    "minimatch": "^11.0.8"
+  }
+}

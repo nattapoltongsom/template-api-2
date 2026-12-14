@@ -1,0 +1,6 @@
+{
+    "watch": ["src"],
+    "ext": "ts,tsx,yaml",
+    "exec": "npm run check && tsc --noEmit && ts-node ./src/cmd/start.ts",
+    "ignore": ["node_modules", "dist"]
+}
