@@ -3,7 +3,7 @@ import { StatusCodes } from 'http-status-codes';
 import { MemberServiceInterface } from '../../domain/member/interface';
 import { requireAuth } from '../middlewares/auth-middleware';
 import { getMemberByIdRequestValidator } from '../middlewares/request-validators/member-validate';
-import { Router } from '../routes';
+import { Router } from './router-interface';
 
 export class MemberController implements Router {
   constructor(private readonly memberService: MemberServiceInterface) {}

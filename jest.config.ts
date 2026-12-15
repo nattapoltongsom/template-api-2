@@ -18,6 +18,7 @@ const config: Config = {
   testPathIgnorePatterns: ['/node_modules/', '/dist/', '/src/api/*'],
   moduleFileExtensions: ['ts', 'js', 'json'],
   coverageDirectory: 'coverage',
+  coverageReporters: ['text', 'lcov', 'json-summary'],
   collectCoverageFrom: [
     'src/**/*.ts',
     '!src/api/**', //ingore folder api

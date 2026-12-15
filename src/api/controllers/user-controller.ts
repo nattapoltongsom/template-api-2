@@ -8,7 +8,7 @@ import {
   createUserRequestValidator,
   getUserByIdRequestValidator,
 } from '../middlewares/request-validators/user-validate';
-import { Router } from '../routes';
+import { Router } from './router-interface';
 
 export class UserController implements Router {
   constructor(private readonly userService: UserServiceInterface) {}

@@ -4,3 +4,7 @@ coverage/
 .DS_Store
 *.log
 .env
+.env.*
+src/config/*.env
+!src/config/local.env
+impact-report.md

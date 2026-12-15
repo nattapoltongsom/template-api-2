@@ -18,7 +18,7 @@ All layers are wired via Dependency Injection in `src/api/di/container.ts`.
 │   ├── copilot-instructions.md       # GitHub AI PR review rules
 │   ├── pull_request_template.md      # Concise PR change & impact checklist
 │   └── workflows/
-│       └── pr-quality-check.yml      # Auto PR change/impact comment + lint, build, test & audit gate
+│       └── pr-quality-check.yml      # Lint, build, test, audit + optional free Gemini PR review
 ├── AGENTS.md                         # Lean universal AI router (~25 lines, low token usage)
 ├── docs/ai/                          # On-demand guides (loaded by AI only when relevant)
 │   ├── architecture-and-coding.md    # Deep layer boundaries (Entity vs Model vs Service, Repo, Adapter, DI)

@@ -1,4 +1,4 @@
-name: PR Quality & Change Impact Check
+name: PR Quality Check
 
 on:
   push:
@@ -11,129 +11,6 @@ permissions:
   pull-requests: write
 
 jobs:
-  pr-change-impact:
-    name: Analyze PR Changes & Blast Radius
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository with full history
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Trace changed layers and impacted callers
-        id: impact
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        run: |
-          node -e '
-            const { execSync } = require("child_process");
-            const fs = require("fs");
-            const path = require("path");
-
-            const base = process.env.BASE_REF;
-            const rawDiff = execSync(`git diff --name-status origin/${base}...HEAD`, { encoding: "utf8" }).trim();
-            const lines = rawDiff ? rawDiff.split("\n").map((l) => l.split(/\s+/)) : [];
-
-            const buckets = {
-              migrations: [],
-              shared: [],
-              infrastructure: [],
-              domain: [],
-              api: [],
-              tests: [],
-              other: [],
-            };
-
-            for (const [status, filePath] of lines) {
-              const entry = `\`${status}\` \`${filePath}\``;
-              if (filePath.startsWith("migrations/")) buckets.migrations.push(entry);
-              else if (filePath.startsWith("src/helpers/") || filePath.startsWith("src/config/") || filePath === "package.json") buckets.shared.push(entry);
-              else if (filePath.startsWith("src/infrastructure/")) buckets.infrastructure.push(entry);
-              else if (filePath.startsWith("src/domain/")) buckets.domain.push(entry);
-              else if (filePath.startsWith("src/api/") || filePath.startsWith("src/cmd/") || filePath === "src/index.ts") buckets.api.push(entry);
-              else if (filePath.startsWith("__test__/")) buckets.tests.push(entry);
-              else buckets.other.push(entry);
-            }
-
-            // Find all src/**/*.ts files to trace reverse imports of modified src/ files
-            const walk = (dir) =>
-              fs.existsSync(dir)
-                ? fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) =>
-                    d.isDirectory() ? walk(path.join(dir, d.name)) : d.name.endsWith(".ts") ? [path.join(dir, d.name)] : [],
-                  )
-                : [];
-            const allSrcFiles = walk("src");
-            const changedSrcStems = lines
-              .map(([, f]) => f)
-              .filter((f) => f && f.startsWith("src/") && f.endsWith(".ts"))
-              .map((f) => f.replace(/\.ts$/, ""));
-            const changedSet = new Set(lines.map(([, f]) => f));
-
-            const impactedCallers = new Set();
-            for (const srcFile of allSrcFiles) {
-              if (changedSet.has(srcFile)) continue;
-              const content = fs.readFileSync(srcFile, "utf8");
-              for (const stem of changedSrcStems) {
-                const baseName = path.basename(stem);
-                if (content.includes(baseName)) {
-                  const importRegex = /from\s+["\x27](\.[^"\x27]+)["\x27]/g;
-                  let match;
-                  while ((match = importRegex.exec(content)) !== null) {
-                    const resolved = path.normalize(path.join(path.dirname(srcFile), match[1]));
-                    if (resolved === stem) impactedCallers.add(`\`${srcFile}\``);
-                  }
-                }
-              }
-            }
-
-            const section = (title, items) => (items.length ? `- **${title} (${items.length}):** ${items.join(", ")}\n` : "");
-            let md = "<!-- pr-change-impact-report -->\n";
-            md += "## 🔍 PR Change & Impact Summary\n\n";
-            md += section("🗄️ DB Migrations", buckets.migrations);
-            md += section("⚠️ Shared Config / Helpers / Dependencies", buckets.shared);
-            md += section("🏛️ Domain (Entity / Model / Service)", buckets.domain);
-            md += section("🔌 Infrastructure (Repository / Adapter / DB)", buckets.infrastructure);
-            md += section("🌐 API (Controller / Validator / DI / Routes)", buckets.api);
-            md += section("🧪 Unit Tests", buckets.tests);
-            md += section("📄 Docs / Tooling", buckets.other);
-
-            md += "\n### 🎯 Unmodified Files Importing Changed Code (Blast Radius)\n";
-            md += impactedCallers.size
-              ? [...impactedCallers].map((f) => `- ${f}`).join("\n") + "\n"
-              : "- None (changes do not affect untouched `src/` modules).\n";
-
-            if (buckets.migrations.length > 0 || buckets.shared.length > 0) {
-              md += "\n> ⚠️ **High-Impact Alert:** This PR touches shared config/helpers or database migrations. Verify backward compatibility across all existing endpoints.\n";
-            }
-            if ((buckets.domain.length > 0 || buckets.infrastructure.length > 0) && buckets.tests.length === 0) {
-              md += "\n> 🧪 **Test Warning:** `domain/` or `infrastructure/` changed without any `__test__/` updates.\n";
-            }
-
-            fs.writeFileSync("impact-report.md", md);
-            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md);
-          '
-
-      - name: Post or update PR impact comment
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const fs = require('fs');
-            const body = fs.readFileSync('impact-report.md', 'utf8');
-            const marker = '<!-- pr-change-impact-report -->';
-            const { owner, repo } = context.repo;
-            const issue_number = context.issue.number;
-
-            const { data: comments } = await github.rest.issues.listComments({ owner, repo, issue_number });
-            const existing = comments.find((c) => c.body && c.body.includes(marker));
-
-            if (existing) {
-              await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
-            } else {
-              await github.rest.issues.createComment({ owner, repo, issue_number, body });
-            }
-
   quality-gate:
     name: Lint, Build, Test & Security Audit
     runs-on: ubuntu-latest
@@ -141,6 +18,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Node.js 26
         uses: actions/setup-node@v4
@@ -162,3 +41,71 @@ jobs:
 
       - name: Unit tests & coverage
         run: npm test
+
+      - name: Free AI PR Summary & Convention Review (Optional — runs when GEMINI_API_KEY secret is set)
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          BASE_REF: ${{ github.base_ref }}
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const apiKey = process.env.GEMINI_API_KEY;
+            if (!apiKey) {
+              core.info('GEMINI_API_KEY secret not set — skipping automated Gemini PR review.');
+              return;
+            }
+
+            const { execSync } = require('child_process');
+            const fs = require('fs');
+
+            const agentsRules = fs.readFileSync('AGENTS.md', 'utf8');
+            const reviewGuide = fs.readFileSync('docs/ai/pr-review.md', 'utf8');
+            const diff = execSync(
+              `git diff origin/${process.env.BASE_REF}...HEAD -- . ':(exclude)package-lock.json'`,
+              { encoding: 'utf8', maxBuffer: 5 * 1024 * 1024 },
+            ).slice(0, 30000);
+
+            if (!diff.trim()) return;
+
+            const prompt = [
+              'You are a Senior Backend Reviewer. Respond concisely in Thai using Markdown.',
+              'Follow these repository rules and PR review format:',
+              agentsRules,
+              reviewGuide,
+              'Also explicitly state whether new/modified services, repositories, adapters, validators, or helpers include unit tests.',
+              '--- GIT DIFF ---',
+              diff,
+            ].join('\n\n');
+
+            const res = await fetch(
+              `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+              {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
+              },
+            );
+
+            if (!res.ok) {
+              core.warning(`Gemini API returned status ${res.status} (free-tier quota may be reached).`);
+              return;
+            }
+
+            const data = await res.json();
+            const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!text) return;
+
+            const marker = '<!-- gemini-ai-pr-review -->';
+            const body = `${marker}\n## 🤖 AI PR Change & Convention Review\n\n${text}`;
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const { data: comments } = await github.rest.issues.listComments({ owner, repo, issue_number });
+            const existing = comments.find((c) => c.body && c.body.includes(marker));
+
+            if (existing) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }
