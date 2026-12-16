@@ -1,6 +1,7 @@
 Read [AGENTS.md](../AGENTS.md) first. Keep context minimal and load only the task guide you need:
-- Coding / Architecture: [docs/ai/architecture-and-coding.md](../docs/ai/architecture-and-coding.md)
-- Unit Tests: [docs/ai/testing.md](../docs/ai/testing.md)
+- Coding / Architecture / Locked Decisions: [docs/ai/architecture-and-coding.md](../docs/ai/architecture-and-coding.md)
+- New Domain Recipe: [docs/ai/recipes/add-domain.md](../docs/ai/recipes/add-domain.md)
+- Unit & HTTP Integration Tests: [docs/ai/testing.md](../docs/ai/testing.md)
 - PR Review & Change Impact: [docs/ai/pr-review.md](../docs/ai/pr-review.md)
 
 When reviewing a Pull Request on GitHub, always post a concise summary covering:

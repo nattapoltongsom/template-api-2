@@ -29,6 +29,16 @@ enum EnvironmentVariable {
   MOCKOON_BASEURL = 'MOCKOON_BASEURL',
 }
 
+const LOCAL_ENVIRONMENTS = ['local', 'integration-test'];
+
+const REQUIRED_NON_LOCAL_ENV_VARS: EnvironmentVariable[] = [
+  EnvironmentVariable.POSTGRES_HOST,
+  EnvironmentVariable.POSTGRES_DATABASE,
+  EnvironmentVariable.POSTGRES_USER,
+  EnvironmentVariable.POSTGRES_PASSWORD,
+  EnvironmentVariable.MOCKOON_BASEURL,
+];
+
 export const resolveEnvFilePath = (env: string, baseDir = __dirname): string => {
   const localCandidate = path.resolve(baseDir, `${env}.env`);
   if (fs.existsSync(localCandidate)) {
@@ -43,6 +53,7 @@ export class ConfigService {
 
   constructor() {
     this._preload();
+    this._validateNonLocalEnv();
     this._configuration = {
       dbPostgres: {
         host: this._getEnv(EnvironmentVariable.POSTGRES_HOST) || 'localhost',
@@ -68,12 +79,24 @@ export class ConfigService {
   private _preload() {
     const env = process.env.ENVIRONMENT ?? 'local';
 
-    const isInterestedEnv = ['local', 'integration-test'].some((interestedEnv) => interestedEnv === env);
-    if (isInterestedEnv) {
+    const isLocalEnv = LOCAL_ENVIRONMENTS.includes(env);
+    if (isLocalEnv) {
       const envFilePath = resolveEnvFilePath(env);
       if (fs.existsSync(envFilePath)) {
         dotenv.config({ path: envFilePath, encoding: 'utf-8', quiet: true });
       }
+    }
+  }
+
+  private _validateNonLocalEnv() {
+    const env = process.env.ENVIRONMENT ?? 'local';
+    if (LOCAL_ENVIRONMENTS.includes(env)) {
+      return;
+    }
+
+    const missing = REQUIRED_NON_LOCAL_ENV_VARS.filter((key) => !this._getEnv(key)?.trim());
+    if (missing.length > 0) {
+      throw new Error(`Missing required environment variables for "${env}": ${missing.join(', ')}`);
     }
   }
 
