@@ -1,5 +1,5 @@
 ## 1. What Changed
-<!-- สรุปสั้น ๆ ว่าเพิ่มหรือแก้ไขอะไร (สั่ง AI สรุปตาม docs/ai/pr-review.md ได้เลย) -->
+<!-- สรุปสั้น ๆ ว่าเพิ่มหรือแก้ไขอะไร (สั่ง AI สรุปตาม docs/guides/pr-review.md ได้เลย) -->
 
 ## 2. Impact on Existing Project & Endpoints
 - **Endpoints Added / Updated:** `...`
@@ -8,5 +8,5 @@
 
 ## 3. Pre-Merge Checklist
 - [ ] โครงสร้างตรงตาม [`AGENTS.md`](../AGENTS.md) (`api` → `domain` → `infrastructure` + ผูก DI ใน `container.ts`)
-- [ ] มี Unit Test และ HTTP Integration Smoke Test ครอบคลุมส่วนที่เพิ่ม/แก้ตาม [`docs/ai/testing.md`](../docs/ai/testing.md)
+- [ ] มี Unit Test และ HTTP Integration Smoke Test ครอบคลุมส่วนที่เพิ่ม/แก้ตาม [`docs/guides/testing.md`](../docs/guides/testing.md)
 - [ ] รัน `npm run verify` (`check:ci`, `arch:check`, `build`, `test`) ผ่านครบ และรีวิวโค้ดแล้ว

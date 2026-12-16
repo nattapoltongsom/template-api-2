@@ -1,8 +1,9 @@
 Read [AGENTS.md](../AGENTS.md) first. Keep context minimal and load only the task guide you need:
-- Coding / Architecture / Locked Decisions: [docs/ai/architecture-and-coding.md](../docs/ai/architecture-and-coding.md)
-- New Domain Recipe: [docs/ai/recipes/add-domain.md](../docs/ai/recipes/add-domain.md)
-- Unit & HTTP Integration Tests: [docs/ai/testing.md](../docs/ai/testing.md)
-- PR Review & Change Impact: [docs/ai/pr-review.md](../docs/ai/pr-review.md)
+- Deterministic Guardrails: [docs/guardrails/README.md](../docs/guardrails/README.md)
+- Coding / Architecture / Locked Decisions: [docs/guides/architecture.md](../docs/guides/architecture.md)
+- New Domain Recipe: [docs/ai-harness/recipes/add-domain.md](../docs/ai-harness/recipes/add-domain.md)
+- Unit & HTTP Integration Tests: [docs/guides/testing.md](../docs/guides/testing.md)
+- PR Review & Change Impact: [docs/guides/pr-review.md](../docs/guides/pr-review.md)
 
 When reviewing a Pull Request on GitHub, always post a concise summary covering:
 1. What changed by layer (`api`, `domain`, `infrastructure`, `migrations`, `helpers/config`).

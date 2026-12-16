@@ -1,9 +1,9 @@
-# Unit Testing Guidelines (`__test__/unit/`)
+# Testing Guidelines (`__test__/unit/` & `__test__/integration/`)
 
 Read this file when writing or updating Jest tests. Keep tests focused, fast, and honest.
 
 ## 1. What to Test vs. What to Skip
-Per `jest.config.ts` (`!src/api/**`, `!src/cmd/**`, `!src/config/**`):
+Per [`jest.config.ts`](../../jest.config.ts) (`!src/api/**`, `!src/cmd/**`, `!src/config/**`, `!src/types/**`):
 
 | Target | Test Location | Required? |
 | :--- | :--- | :--- |
@@ -12,7 +12,7 @@ Per `jest.config.ts` (`!src/api/**`, `!src/cmd/**`, `!src/config/**`):
 | **Repository** | `__test__/unit/infrastructure/repositories/<feature>-repository.test.ts` | **Mandatory** |
 | **External Adapter** | `__test__/unit/infrastructure/adapters/<external>-adapter.test.ts` | **Mandatory** |
 | **Request Validators** | `__test__/unit/validators/request-validators.test.ts` | **Mandatory** |
-| **Helpers / Error Mappers** | `__test__/unit/helpers/<name>.test.ts` | **Mandatory** (when added/changed) |
+| **Config / Helpers / Error Mappers** | `__test__/unit/config/` or `__test__/unit/helpers/<name>.test.ts` | **Mandatory** (when added/changed) |
 | **DI Container** | `__test__/unit/di/container.test.ts` | **Mandatory** (auto-verifies all `ProviderName` entries resolve) |
 | **HTTP Wiring (Routes / Middleware / Error Pipeline)** | `__test__/integration/app.test.ts` | **Mandatory** (`light-my-request` in-memory against `createApp(mockContainer)`, sandbox-safe) |
 | **Controllers / Routes / `cmd` (Unit)** | *(Excluded)* | **Do NOT create isolated controller unit tests** — test via `__test__/integration/app.test.ts` |
@@ -28,5 +28,6 @@ Write concise `describe` / `it` blocks covering real behavior — never placehol
 - **Request Validator**: 1 valid request (`expect(next).toHaveBeenCalledTimes(1)`) + invalid inputs (`expect(() => validator()(badReq, res, next)).toThrow(BadRequestError)`).
 - **HTTP Integration Smoke (`__test__/integration/app.test.ts`)**: Inject mocked services into `createApp(new Container(...))` and verify happy path status/JSON, validation `400`, `404`, and `500` error pipeline behavior for each route group.
 
-## 3. Verification Command
-Run `npm run verify` (runs `check:ci`, `arch:check`, `build`, and `jest --coverage` with coverage thresholds). While iterating, use `npm run test:integration` or `npx jest <path-to-test> --no-coverage`.
+## 3. Verification Commands
+- Full verification gate (with coverage threshold guard): `npm run verify`
+- Fast iteration while developing: `npm run test:unit`, `npm run test:integration`, or `npx jest <path-to-test> --no-coverage`

@@ -19,7 +19,8 @@ Architecture is strictly one-way: **`src/api` → `src/domain` → `src/infrastr
 5. **Done Criteria**: Every added/changed feature must include unit/integration tests and pass `npm run verify` (`check:ci`, `arch:check`, `build`, and `test`).
 
 ## Task-Specific Guides (Load ONLY the file needed for your current task to save tokens)
-- **Writing or modifying code / locked stack decisions** → Read [`docs/ai/architecture-and-coding.md`](docs/ai/architecture-and-coding.md)
-- **Adding a brand-new domain end-to-end** → Read [`docs/ai/recipes/add-domain.md`](docs/ai/recipes/add-domain.md)
-- **Writing or updating tests** → Read [`docs/ai/testing.md`](docs/ai/testing.md)
-- **Reviewing code or preparing a Pull Request summary** → Read [`docs/ai/pr-review.md`](docs/ai/pr-review.md)
+- **Deterministic guardrails (Biome, depcruise, TS, Jest, CI)** → Read [`docs/guardrails/README.md`](docs/guardrails/README.md)
+- **Writing or modifying code / locked stack decisions** → Read [`docs/guides/architecture.md`](docs/guides/architecture.md)
+- **Adding a brand-new domain end-to-end** → Read [`docs/ai-harness/recipes/add-domain.md`](docs/ai-harness/recipes/add-domain.md)
+- **Writing or updating tests** → Read [`docs/guides/testing.md`](docs/guides/testing.md)
+- **Reviewing code or preparing a Pull Request summary** → Read [`docs/guides/pr-review.md`](docs/guides/pr-review.md)
