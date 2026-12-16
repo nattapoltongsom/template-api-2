@@ -36,6 +36,9 @@ jobs:
       - name: Biome lint & format check (read-only)
         run: npm run check:ci
 
+      - name: Architecture boundary check (dependency-cruiser)
+        run: npm run arch:check
+
       - name: TypeScript build check
         run: npm run build
 

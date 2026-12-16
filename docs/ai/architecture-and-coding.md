@@ -71,4 +71,4 @@ Before creating any new folder or file, scan existing modules so all team member
 3. **Infrastructure**: Create Repository (`src/infrastructure/repositories/<feature>/`) or External Adapter (`src/infrastructure/adapters/<external>/`) + env var in `local.env` & `ConfigService`.
 4. **API**: Create `request-validators/<feature>-validate.ts` and `controllers/<feature>-controller.ts`.
 5. **DI & Routing**: Register in `ProviderName` + `Container.initialize()` (`src/api/di/container.ts`) and mount in `src/api/routes.ts`.
-6. **Tests & Check**: Follow [`docs/ai/testing.md`](./testing.md), then run `npm run check && npm run build && npm test`.
+6. **Tests & Check**: Follow [`docs/ai/testing.md`](./testing.md), then run `npm run check && npm run arch:check && npm run build && npm test`.
