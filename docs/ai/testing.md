@@ -14,7 +14,8 @@ Per `jest.config.ts` (`!src/api/**`, `!src/cmd/**`, `!src/config/**`):
 | **Request Validators** | `__test__/unit/validators/request-validators.test.ts` | **Mandatory** |
 | **Helpers / Error Mappers** | `__test__/unit/helpers/<name>.test.ts` | **Mandatory** (when added/changed) |
 | **DI Container** | `__test__/unit/di/container.test.ts` | **Mandatory** (auto-verifies all `ProviderName` entries resolve) |
-| **Controllers / Routes / `cmd`** | *(Excluded)* | **Do NOT create controller unit tests** |
+| **HTTP Wiring (Routes / Middleware / Error Pipeline)** | `__test__/integration/app.test.ts` | **Mandatory** (`light-my-request` in-memory against `createApp(mockContainer)`, sandbox-safe) |
+| **Controllers / Routes / `cmd` (Unit)** | *(Excluded)* | **Do NOT create isolated controller unit tests** — test via `__test__/integration/app.test.ts` |
 
 ## 2. Minimum Cases Per File (Avoid Test Bloat)
 Write concise `describe` / `it` blocks covering real behavior — never placeholder `expect(true).toBe(true)`:
@@ -25,6 +26,7 @@ Write concise `describe` / `it` blocks covering real behavior — never placehol
   3. Error path: Mock `mockDb.query.mockRejectedValue(new Error(...))` and assert `.rejects.toBeInstanceOf(BadRequestError)` (mute expected error log with `jest.spyOn(console, 'error').mockImplementation(() => undefined)` and restore in `afterEach`).
 - **External Adapter**: `jest.mock('axios')`; assert full URL (`process.env.<EXT>_BASEURL`), headers (`Authorization: Bearer ...`), returned `response.data`, and mapped `CustomError` (e.g., `NotFoundError` / `InternalError`) on rejection.
 - **Request Validator**: 1 valid request (`expect(next).toHaveBeenCalledTimes(1)`) + invalid inputs (`expect(() => validator()(badReq, res, next)).toThrow(BadRequestError)`).
+- **HTTP Integration Smoke (`__test__/integration/app.test.ts`)**: Inject mocked services into `createApp(new Container(...))` and verify happy path status/JSON, validation `400`, `404`, and `500` error pipeline behavior for each route group.
 
 ## 3. Verification Command
-Run `npm test` (or `npx jest <path-to-test> --no-coverage` while iterating, followed by full `npm test` before finishing).
+Run `npm run verify` (runs `check:ci`, `arch:check`, `build`, and `jest --coverage` with coverage thresholds). While iterating, use `npm run test:integration` or `npx jest <path-to-test> --no-coverage`.

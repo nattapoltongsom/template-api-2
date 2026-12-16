@@ -71,4 +71,16 @@ Before creating any new folder or file, scan existing modules so all team member
 3. **Infrastructure**: Create Repository (`src/infrastructure/repositories/<feature>/`) or External Adapter (`src/infrastructure/adapters/<external>/`) + env var in `local.env` & `ConfigService`.
 4. **API**: Create `request-validators/<feature>-validate.ts` and `controllers/<feature>-controller.ts`.
 5. **DI & Routing**: Register in `ProviderName` + `Container.initialize()` (`src/api/di/container.ts`) and mount in `src/api/routes.ts`.
-6. **Tests & Check**: Follow [`docs/ai/testing.md`](./testing.md), then run `npm run check && npm run arch:check && npm run build && npm test`.
+6. **Tests & Check**: Follow [`docs/ai/testing.md`](./testing.md), then run `npm run verify` (`check:ci` + `arch:check` + `build` + `test`).
+
+---
+
+## 4. Non-Goals & Locked Stack Decisions (Preventing Drift)
+Do **not** replace or refactor away from these intentional template choices unless the user explicitly asks:
+- **Raw `pg` + `db-migrate` SQL**: Do not introduce an ORM/query builder (Prisma, TypeORM, Drizzle, Knex). Keep parameterized SQL (`$1, $2`) inside repositories and SQL migrations in `migrations/sqls/`.
+- **Manual DI Container (`src/api/di/container.ts`)**: Do not add reflection/decorator DI frameworks (`inversify`, `tsyringe`). Keep `ProviderName` + `Container.initialize()`.
+- **Explicit Request Validators**: Do not pull in new schema libraries (`zod`, `joi`, `class-validator`) unless explicitly requested; follow `src/api/middlewares/request-validators/*-validate.ts`.
+- **Interface Placement**: Keep `<feature>-repository-interface.ts` and `<external>-adapter-interface.ts` alongside their implementations under `src/infrastructure/` — enforced automatically by `.dependency-cruiser.cjs`.
+- **Error Contract**: Always throw `CustomError` subclasses (`src/helpers/errors/`) using `ErrorCode` enum values; never return ad-hoc error JSON shapes from controllers or services.
+- **Date/Time**: Always use `src/helpers/datetime-helper.ts` (`luxon` UTC helpers); never add `moment`/`dayjs` or mix local-timezone `new Date()` formatting.
+- **Test Boundaries**: Keep controller logic thin and verify HTTP wiring via `__test__/integration/app.test.ts` (`light-my-request` in-memory + `createApp`, sandbox-safe without opening TCP ports), not controller unit tests.
