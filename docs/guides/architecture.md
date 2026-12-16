@@ -6,7 +6,7 @@ Read this file when implementing features, refactoring, or adding domains/migrat
 
 ## 1. Deep Layer Responsibilities (Where Every Piece of Code Lives)
 
-Dependency flow is strictly one-way: **`api` → `domain` → `infrastructure` (via interfaces)**.
+Dependency flow is strictly one-way: **`api` → `domain` → `infrastructure` (via interfaces)** (enforced automatically by [`.dependency-cruiser.cjs`](../../.dependency-cruiser.cjs)).
 
 ### A. Bootstrap & Transport Layer (`src/cmd/`, `src/index.ts`, `src/api/`)
 - **`src/cmd/start.ts` & `src/index.ts`**: Server startup, `SIGTERM`/`SIGINT` graceful shutdown (closes HTTP server & drains `PostgresPool`), and global Express pipeline (`helmet`, `cors`, `correlator`, `express.json({ limit: '1mb' })`, `router`, `errorHandler`). Zero business logic.
@@ -46,7 +46,7 @@ Dependency flow is strictly one-way: **`api` → `domain` → `infrastructure` (
   - Reference: `src/infrastructure/adapters/mockoon/mockoon-adapter.ts`.
 
 ### D. Cross-Cutting Support (`src/config/` & `src/helpers/`)
-- **`src/config/`**: `service.ts` (`ConfigService` & env loader), `database.ts` (`db-migrate` profile), `local.env` (must match `docker-compose.yml`).
+- **`src/config/`**: `service.ts` (`ConfigService` & env loader with fail-fast non-local validation), `database.ts` (`db-migrate` profile), `local.env` (must match `docker-compose.yml`).
 - **`src/helpers/`**: Technical utilities shared across the entire app:
   - `enum/error-code.ts`: Machine-readable `ErrorCode` enum values (always use explicit string initializers).
   - `errors/*-error.ts`: `CustomError` subclasses (`BadRequestError`, `UnauthorizeError`, `ForbiddenError`, `NotFoundError`, `InternalError`) handled centrally by `error-handler.ts`.
@@ -65,18 +65,8 @@ Before creating any new folder or file, scan existing modules so all team member
 
 ---
 
-## 3. Checklist for Adding a New Domain End-to-End
-1. **DB Table (if needed)**: `npm run db-migrate:create-sql --message=create-<name>-table` → write `up.sql` & `down.sql`.
-2. **Domain**: Create `src/domain/<feature>/{entity.ts,model.ts,interface.ts,service.ts}`.
-3. **Infrastructure**: Create Repository (`src/infrastructure/repositories/<feature>/`) or External Adapter (`src/infrastructure/adapters/<external>/`) + env var in `local.env` & `ConfigService`.
-4. **API**: Create `request-validators/<feature>-validate.ts` and `controllers/<feature>-controller.ts`.
-5. **DI & Routing**: Register in `ProviderName` + `Container.initialize()` (`src/api/di/container.ts`) and mount in `src/api/routes.ts`.
-6. **Tests & Check**: Follow [`docs/ai/testing.md`](./testing.md), then run `npm run verify` (`check:ci` + `arch:check` + `build` + `test`).
-
----
-
-## 4. Non-Goals & Locked Stack Decisions (Preventing Drift)
-Do **not** replace or refactor away from these intentional template choices unless the user explicitly asks:
+## 3. Non-Goals & Locked Stack Decisions (Preventing Drift)
+Do **not** replace or refactor away from these intentional template choices unless explicitly requested:
 - **Raw `pg` + `db-migrate` SQL**: Do not introduce an ORM/query builder (Prisma, TypeORM, Drizzle, Knex). Keep parameterized SQL (`$1, $2`) inside repositories and SQL migrations in `migrations/sqls/`.
 - **Manual DI Container (`src/api/di/container.ts`)**: Do not add reflection/decorator DI frameworks (`inversify`, `tsyringe`). Keep `ProviderName` + `Container.initialize()`.
 - **Explicit Request Validators**: Do not pull in new schema libraries (`zod`, `joi`, `class-validator`) unless explicitly requested; follow `src/api/middlewares/request-validators/*-validate.ts`.
@@ -84,3 +74,5 @@ Do **not** replace or refactor away from these intentional template choices unle
 - **Error Contract**: Always throw `CustomError` subclasses (`src/helpers/errors/`) using `ErrorCode` enum values; never return ad-hoc error JSON shapes from controllers or services.
 - **Date/Time**: Always use `src/helpers/datetime-helper.ts` (`luxon` UTC helpers); never add `moment`/`dayjs` or mix local-timezone `new Date()` formatting.
 - **Test Boundaries**: Keep controller logic thin and verify HTTP wiring via `__test__/integration/app.test.ts` (`light-my-request` in-memory + `createApp`, sandbox-safe without opening TCP ports), not controller unit tests.
+
+For scaffolding a brand-new domain step by step, see [`docs/ai-harness/recipes/add-domain.md`](../ai-harness/recipes/add-domain.md).

@@ -36,6 +36,6 @@ Reference: `src/domain/user/` (DB flow) or `src/domain/member/` (External API fl
 4. `src/api/routes.ts` — retrieve controller from `container` and mount `router.use('/<plural>', logRequest(), <feature>Controller.route())`.
 
 ## Step 5: Tests & Verification Gate
-1. Add unit tests per `docs/ai/testing.md` (service, repository/adapter, validator, entity business methods).
+1. Add unit tests per [`docs/guides/testing.md`](../../guides/testing.md) (service, repository/adapter, validator, entity business methods).
 2. Add HTTP smoke test cases in `__test__/integration/app.test.ts` covering happy path, validation `400`, and `404` / error response shape.
 3. Run `npm run verify` (`check:ci` + `arch:check` + `build` + `test`) and confirm zero errors before opening a PR.

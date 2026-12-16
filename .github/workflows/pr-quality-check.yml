@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   quality-gate:
-    name: Lint, Build, Test & Security Audit
+    name: Guardrails & PR Summary
     runs-on: ubuntu-latest
 
     steps:
@@ -30,85 +30,30 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Security audit (0 moderate/high/critical vulnerabilities)
+      - name: Guardrail 1 — Security audit (0 moderate/high/critical vulnerabilities)
         run: npm audit --audit-level=moderate
 
-      - name: Biome lint & format check (read-only)
+      - name: Guardrail 2 — Lint & format check (Biome)
         run: npm run check:ci
 
-      - name: Architecture boundary check (dependency-cruiser)
+      - name: Guardrail 3 — Architecture boundaries (dependency-cruiser)
         run: npm run arch:check
 
-      - name: TypeScript build check
+      - name: Guardrail 4 — TypeScript strict build
         run: npm run build
 
-      - name: Unit tests & coverage
+      - name: Guardrail 5 — Unit, HTTP smoke tests & coverage thresholds
         run: npm test
 
-      - name: Free AI PR Summary & Convention Review (Optional — runs when GEMINI_API_KEY secret is set)
-        if: github.event_name == 'pull_request'
+      - name: Post PR Summary & Optional Gemini Review
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         continue-on-error: true
         env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
           BASE_REF: ${{ github.base_ref }}
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const apiKey = process.env.GEMINI_API_KEY;
-            if (!apiKey) {
-              core.info('GEMINI_API_KEY secret not set — skipping automated Gemini PR review.');
-              return;
-            }
-
-            const { execSync } = require('child_process');
-            const fs = require('fs');
-
-            const agentsRules = fs.readFileSync('AGENTS.md', 'utf8');
-            const reviewGuide = fs.readFileSync('docs/ai/pr-review.md', 'utf8');
-            const diff = execSync(
-              `git diff origin/${process.env.BASE_REF}...HEAD -- . ':(exclude)package-lock.json'`,
-              { encoding: 'utf8', maxBuffer: 5 * 1024 * 1024 },
-            ).slice(0, 30000);
-
-            if (!diff.trim()) return;
-
-            const prompt = [
-              'You are a Senior Backend Reviewer. Respond concisely in Thai using Markdown.',
-              'Follow these repository rules and PR review format:',
-              agentsRules,
-              reviewGuide,
-              'Also explicitly state whether new/modified services, repositories, adapters, validators, or helpers include unit tests.',
-              '--- GIT DIFF ---',
-              diff,
-            ].join('\n\n');
-
-            const res = await fetch(
-              `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
-              {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
-              },
-            );
-
-            if (!res.ok) {
-              core.warning(`Gemini API returned status ${res.status} (free-tier quota may be reached).`);
-              return;
-            }
-
-            const data = await res.json();
-            const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-            if (!text) return;
-
-            const marker = '<!-- gemini-ai-pr-review -->';
-            const body = `${marker}\n## 🤖 AI PR Change & Convention Review\n\n${text}`;
-            const { owner, repo } = context.repo;
-            const issue_number = context.issue.number;
-            const { data: comments } = await github.rest.issues.listComments({ owner, repo, issue_number });
-            const existing = comments.find((c) => c.body && c.body.includes(marker));
-
-            if (existing) {
-              await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
-            } else {
-              await github.rest.issues.createComment({ owner, repo, issue_number, body });
-            }
+          GATE_STATUS: ${{ job.status }}
+        run: node .github/scripts/pr-review.mjs
